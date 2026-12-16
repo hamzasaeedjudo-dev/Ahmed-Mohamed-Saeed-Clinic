@@ -108,7 +108,7 @@
             أدخل كلمة المرور الخاصة بلوحة التحكم للمتابعة
           </p>
         </div>
-        <form onsubmit="handleDashboardLogin(event)" class="space-y-3">
+        <form id="dashboard-login-form" class="space-y-3">
           <input
             type="password"
             id="login-pass-input"
@@ -183,10 +183,23 @@
           📅 التقويم
         </button>
         <button
+          onclick="openExportModal()"
+          class="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 border border-emerald-400 text-emerald-300 font-bold rounded-xl text-xs transition-all flex items-center gap-1.5 shadow-md"
+        >
+          📤 تصدير
+        </button>
+        <button
           onclick="openSettingsModal()"
           class="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 border border-brand-gold/40 text-brand-gold font-bold rounded-xl text-xs transition-all flex items-center gap-1.5"
         >
           ⚙️ الإعدادات
+        </button>
+        <button
+          type="button"
+          onclick="openChangePasswordModal()"
+          class="px-3.5 py-2.5 bg-amber-500/15 hover:bg-amber-500 border border-amber-400 text-amber-300 hover:text-slate-950 font-bold rounded-xl text-xs transition-all"
+        >
+          🔑 تغيير كلمة المرور
         </button>
         <button
           onclick="loadBookings()"
@@ -420,6 +433,303 @@
         </div>
       </div>
     </main>
+
+    <!-- MODAL 0: نافذة تصدير البيانات بخطوتين -->
+    <div
+      id="export-modal"
+      class="fixed inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 z-50 hidden"
+    >
+      <div
+        class="glass-panel max-w-lg w-full rounded-3xl p-6 border-2 border-brand-gold gold-glow relative space-y-4 text-center max-h-[90vh] overflow-y-auto"
+      >
+        <div
+          class="flex justify-between items-center border-b border-slate-700 pb-3"
+        >
+          <h3 class="font-bold text-brand-gold text-sm">
+            📤 تصدير تقرير الزيارات
+          </h3>
+          <button
+            onclick="closeExportModal()"
+            class="text-slate-400 hover:text-white font-bold text-lg"
+          >
+            &times;
+          </button>
+        </div>
+
+        <section id="export-fields-step" class="space-y-3 text-right">
+          <div>
+            <h4 class="font-bold text-white text-sm">
+              1️⃣ أنت عايز تصدّر أنهي بيانات؟
+            </h4>
+            <p class="text-xs text-slate-300 mt-1">
+              علّم على الحقول اللي محتاجها. تقدر تختار الكل أو تختار حقول معينة.
+            </p>
+          </div>
+          <div
+            class="rounded-xl border border-slate-700 bg-slate-900/70 p-3 space-y-3"
+          >
+            <h5 class="text-xs font-bold text-brand-gold">
+              📅 تحديد الفترة الزمنية للتصدير
+            </h5>
+            <div
+              class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-slate-200"
+            >
+              <label class="flex items-center gap-2"
+                ><input
+                  type="radio"
+                  name="export-date-mode"
+                  value="all"
+                  checked
+                  onchange="toggleExportDateRange()"
+                />
+                كل الوقت</label
+              >
+              <label class="flex items-center gap-2"
+                ><input
+                  type="radio"
+                  name="export-date-mode"
+                  value="last30"
+                  onchange="toggleExportDateRange()"
+                />
+                آخر 30 يوم</label
+              >
+              <label class="flex items-center gap-2"
+                ><input
+                  type="radio"
+                  name="export-date-mode"
+                  value="custom"
+                  onchange="toggleExportDateRange()"
+                />
+                من تاريخ إلى تاريخ</label
+              >
+            </div>
+            <div
+              id="export-custom-date-range"
+              class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"
+            >
+              <label class="text-slate-300"
+                >من تاريخ
+                <input
+                  id="export-date-from"
+                  type="date"
+                  class="mt-1 w-full rounded-lg bg-slate-800 border border-slate-600 p-2 text-white"
+                />
+              </label>
+              <label class="text-slate-300"
+                >إلى تاريخ
+                <input
+                  id="export-date-to"
+                  type="date"
+                  class="mt-1 w-full rounded-lg bg-slate-800 border border-slate-600 p-2 text-white"
+                />
+              </label>
+              <p class="sm:col-span-2 text-slate-400">
+                تقدر تختار نفس التاريخ في الخانتين لتصدير يوم واحد فقط.
+              </p>
+            </div>
+          </div>
+          <label
+            class="flex items-center gap-2 p-3 rounded-xl bg-brand-gold/10 border border-brand-gold/40 text-brand-gold text-xs font-bold cursor-pointer"
+          >
+            <input
+              type="checkbox"
+              id="export-select-all"
+              checked
+              onchange="toggleExportSelectAll(this)"
+            />
+            تحديد / إلغاء تحديد الكل
+          </label>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <label class="export-field-option"
+              ><input
+                type="checkbox"
+                class="export-field"
+                value="code"
+                checked
+              />
+              الكود</label
+            >
+            <label class="export-field-option"
+              ><input
+                type="checkbox"
+                class="export-field"
+                value="name"
+                checked
+              />
+              الاسم</label
+            >
+            <label class="export-field-option"
+              ><input
+                type="checkbox"
+                class="export-field"
+                value="rank"
+                checked
+              />
+              الرتبة</label
+            >
+            <label class="export-field-option"
+              ><input
+                type="checkbox"
+                class="export-field"
+                value="phone"
+                checked
+              />
+              الهاتف</label
+            >
+            <label class="export-field-option"
+              ><input
+                type="checkbox"
+                class="export-field"
+                value="email"
+                checked
+              />
+              البريد الإلكتروني</label
+            >
+            <label class="export-field-option"
+              ><input
+                type="checkbox"
+                class="export-field"
+                value="company"
+                checked
+              />
+              الشركة</label
+            >
+            <label class="export-field-option"
+              ><input
+                type="checkbox"
+                class="export-field"
+                value="product"
+                checked
+              />
+              المستحضر</label
+            >
+            <label class="export-field-option"
+              ><input
+                type="checkbox"
+                class="export-field"
+                value="category"
+                checked
+              />
+              كاتيجوري الدواء</label
+            >
+            <label class="export-field-option"
+              ><input
+                type="checkbox"
+                class="export-field"
+                value="molecule"
+                checked
+              />
+              المادة الفعالة</label
+            >
+            <label class="export-field-option"
+              ><input
+                type="checkbox"
+                class="export-field"
+                value="dosage"
+                checked
+              />
+              الجرعة</label
+            >
+            <label class="export-field-option"
+              ><input
+                type="checkbox"
+                class="export-field"
+                value="price"
+                checked
+              />
+              السعر</label
+            >
+            <label class="export-field-option"
+              ><input
+                type="checkbox"
+                class="export-field"
+                value="date"
+                checked
+              />
+              التاريخ</label
+            >
+            <label class="export-field-option"
+              ><input
+                type="checkbox"
+                class="export-field"
+                value="status"
+                checked
+              />
+              الحالة</label
+            >
+          </div>
+          <button
+            onclick="goToExportFormatStep()"
+            class="w-full py-3 bg-brand-gold hover:bg-brand-goldHover text-brand-dark font-black rounded-xl text-xs transition-all"
+          >
+            التالي: اختار صيغة الملف ←
+          </button>
+        </section>
+
+        <section id="export-format-step" class="space-y-3 hidden">
+          <div class="text-right">
+            <h4 class="font-bold text-white text-sm">
+              2️⃣ تحب تصدّر البيانات بأي صيغة؟
+            </h4>
+            <p
+              id="export-selected-summary"
+              class="text-xs text-slate-300 mt-1"
+            ></p>
+          </div>
+          <div class="space-y-2">
+            <button
+              onclick="executeExport('excel')"
+              class="w-full py-3 bg-emerald-600/30 hover:bg-emerald-600 text-emerald-200 hover:text-white border border-emerald-500/50 rounded-xl font-bold text-xs transition-all"
+            >
+              📊 تصدير Excel (.csv)
+            </button>
+            <button
+              onclick="executeExport('word')"
+              class="w-full py-3 bg-sky-600/30 hover:bg-sky-600 text-sky-200 hover:text-white border border-sky-500/50 rounded-xl font-bold text-xs transition-all"
+            >
+              📄 تصدير Word (.doc)
+            </button>
+            <button
+              onclick="executeExport('pdf')"
+              class="w-full py-3 bg-rose-600/30 hover:bg-rose-600 text-rose-200 hover:text-white border border-rose-500/50 rounded-xl font-bold text-xs transition-all"
+            >
+              🖨️ طباعة / تصدير PDF
+            </button>
+          </div>
+          <button
+            onclick="backToExportFieldsStep()"
+            class="w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl"
+          >
+            → رجوع لاختيار البيانات
+          </button>
+        </section>
+
+        <button
+          onclick="closeExportModal()"
+          class="w-full py-2 bg-slate-800 text-slate-400 font-bold text-xs rounded-xl"
+        >
+          إلغاء
+        </button>
+      </div>
+    </div>
+    <style>
+      .export-field-option {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        border-radius: 10px;
+        background: rgba(15, 23, 42, 0.65);
+        color: #e2e8f0;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .export-field-option input {
+        flex-shrink: 0;
+      }
+    </style>
 
     <!-- MODAL 1: نافذة الاستعلام عن سجل زيارات المندوب -->
     <div
@@ -803,6 +1113,48 @@
               placeholder="اسم المستحضر الأساسي"
               class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2 text-white"
             />
+            <select
+              id="add-category"
+              required
+              class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2 text-white text-xs"
+            >
+              <option value="">اختر تصنيف الدواء</option>
+              <option value="Anti-edematous/anti-inflammatory">
+                Anti-edematous/anti-inflammatory
+              </option>
+              <option value="NSAIDs">NSAIDs</option>
+              <option value="Muscle relaxant">Muscle relaxant</option>
+              <option value="Neuropathic Pain/ Neuroprotective drugs">
+                Neuropathic Pain/ Neuroprotective drugs
+              </option>
+              <option value="Gastroprotective drugs">
+                Gastroprotective drugs
+              </option>
+              <option value="Topical preparations">Topical preparations</option>
+              <option value="Chondroprotective drugs">
+                Chondroprotective drugs
+              </option>
+              <option value="Calcium supplements">Calcium supplements</option>
+              <option value="Vitamin D">Vitamin D</option>
+              <option value="Osteoporosis medications">
+                Osteoporosis medications
+              </option>
+              <option value="Wound care">Wound care</option>
+              <option value="Gout medication">Gout medication</option>
+              <option value="Bone supplements">Bone supplements</option>
+              <option value="Intraarticular injections">
+                Intraarticular injections
+              </option>
+              <option value="Antibiotics">Antibiotics</option>
+              <option value="Anticoagulants">Anticoagulants</option>
+              <option value="Multivitamin preparations">
+                Multivitamin preparations
+              </option>
+              <option value="Magnesium supplements">
+                Magnesium supplements
+              </option>
+              <option value="Others">Others</option>
+            </select>
             <div class="grid grid-cols-3 gap-2">
               <input
                 type="text"
@@ -924,7 +1276,7 @@
               🔑 حماية لوحة التحكم
             </h4>
             <p class="text-[11px] text-slate-300">
-              تغيير كلمة المرور الخاصة بالدخول (تطبق على أي جهاز)
+              تغيير كلمة المرور الخاصة بالدخول على هذا الجهاز والمتصفح
             </p>
           </div>
           <button
@@ -1162,7 +1514,7 @@
               type="submit"
               class="flex-1 py-2.5 bg-brand-gold hover:bg-brand-goldHover text-brand-dark font-black rounded-xl shadow-lg transition-all"
             >
-              تغيير وحفظ سحابياً ✨
+              تغيير وحفظ كلمة المرور
             </button>
             <button
               type="button"
@@ -1305,6 +1657,12 @@
               id="edit-product"
               required
               class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-white"
+            />
+            <input
+              type="text"
+              id="edit-category"
+              placeholder="Category / تصنيف الدواء"
+              class="mt-2 w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-white"
             />
           </div>
 
@@ -1515,9 +1873,43 @@
         "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Indic3Bocm9sdXdnbWxjcXRxZmx5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NjQ4MzYsImV4cCI6MjEwNjU0MDgzNn0.yPaxMZYbVUxTGOeIGoCOIp_WZ-flg5PXA73lnVzJBbs";
       const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-      // 🔐 التحقق سحابياً من كلمة المرور عبر جدول bookings
+      // Shared dashboard password is verified and changed by the Supabase Edge Function.
+      const DASHBOARD_PASSWORD_FUNCTION = "dashboard-password";
+
+      async function callDashboardPasswordFunction(payload) {
+        const { data, error } = await db.functions.invoke(
+          DASHBOARD_PASSWORD_FUNCTION,
+          { body: payload },
+        );
+
+        if (error) {
+          let message = data && data.error;
+          try {
+            if (error.context && typeof error.context.json === "function") {
+              const responseBody = await error.context.json();
+              message =
+                responseBody && responseBody.error
+                  ? responseBody.error
+                  : message;
+            }
+          } catch (_) {
+            // Keep the Functions client's message if the response body isn't readable.
+          }
+          throw new Error(
+            message || error.message || "تعذر الاتصال بخدمة كلمة المرور.",
+          );
+        }
+
+        if (!data || data.success !== true) {
+          throw new Error(
+            (data && data.error) || "استجابة غير متوقعة من خدمة كلمة المرور.",
+          );
+        }
+        return data;
+      }
+
       async function checkDashboardAuth() {
-        let isAuthed = sessionStorage.getItem("dashboard_authenticated");
+        const isAuthed = sessionStorage.getItem("dashboard_authenticated");
         if (isAuthed === "true") {
           document.getElementById("login-overlay").classList.add("hidden");
         } else {
@@ -1527,40 +1919,55 @@
 
       async function handleDashboardLogin(e) {
         e.preventDefault();
-        const enteredPass = document
-          .getElementById("login-pass-input")
-          .value.trim();
+        e.stopPropagation();
+
+        const form = e.currentTarget;
+        const input = document.getElementById("login-pass-input");
+        const button = form.querySelector('button[type="submit"]');
+        const enteredPass = input.value.trim();
+
+        if (!enteredPass) {
+          showToast("⚠️ من فضلك أدخل كلمة المرور");
+          input.focus();
+          return false;
+        }
+
+        button.disabled = true;
+        button.textContent = "جاري التحقق...";
 
         try {
-          const { data } = await db
-            .from("bookings")
-            .select("Product")
-            .eq("code", "ADMIN-PASS")
-            .single();
-
-          let correctPass = "123456";
-          if (data && data.Product) {
-            correctPass = data.Product;
-          }
-
-          if (enteredPass === correctPass) {
-            sessionStorage.setItem("dashboard_authenticated", "true");
-            document.getElementById("login-overlay").classList.add("hidden");
-            showToast("✅ تم تسجيل الدخول بنجاح");
-          } else {
-            showToast("❌ كلمة المرور غير صحيحة");
-            document.getElementById("login-pass-input").value = "";
-          }
+          await callDashboardPasswordFunction({
+            action: "login",
+            password: enteredPass,
+          });
+          sessionStorage.setItem("dashboard_authenticated", "true");
+          document.getElementById("login-overlay").classList.add("hidden");
+          input.value = "";
+          showToast("✅ تم تسجيل الدخول بنجاح");
         } catch (err) {
-          if (enteredPass === "123456") {
-            sessionStorage.setItem("dashboard_authenticated", "true");
-            document.getElementById("login-overlay").classList.add("hidden");
-            showToast("✅ تم تسجيل الدخول بنجاح");
-          } else {
+          console.error("Dashboard login error:", err);
+          if (
+            (err.message || "").toLowerCase().includes("incorrect password")
+          ) {
             showToast("❌ كلمة المرور غير صحيحة");
+          } else {
+            showToast(
+              "❌ تعذر التحقق من كلمة المرور. تأكد من الاتصال وحاول مرة أخرى.",
+            );
           }
+          input.value = "";
+          input.focus();
+        } finally {
+          button.disabled = false;
+          button.textContent = "دخول للداشبورد ✨";
         }
+        return false;
       }
+
+      // ربط الحدث مباشرة بالفورم لمنع إعادة تحميل الصفحة عند الضغط على Enter أو زر الدخول.
+      document
+        .getElementById("dashboard-login-form")
+        .addEventListener("submit", handleDashboardLogin);
 
       function openChangePasswordModal() {
         closeSettingsModal();
@@ -1577,64 +1984,66 @@
 
       async function handlePasswordChangeSubmit(e) {
         e.preventDefault();
+        e.stopPropagation();
+
         const oldPass = document.getElementById("old-pass").value.trim();
         const newPass = document.getElementById("new-pass").value.trim();
         const confirmPass = document
           .getElementById("confirm-new-pass")
           .value.trim();
+        const submitButton = e.currentTarget.querySelector(
+          'button[type="submit"]',
+        );
 
+        if (!oldPass || !newPass || !confirmPass) {
+          showToast("⚠️ املأ كل خانات كلمة المرور");
+          return false;
+        }
         if (newPass !== confirmPass) {
           showToast("❌ كلمة المرور الجديدة غير متطابقة");
-          return;
+          return false;
         }
-
         if (newPass.length < 4) {
           showToast("⚠️ كلمة المرور يجب ألا تقل عن 4 أرقام أو حروف");
-          return;
+          return false;
+        }
+        if (newPass === oldPass) {
+          showToast("⚠️ اختار كلمة مرور مختلفة عن الحالية");
+          return false;
+        }
+
+        if (submitButton) {
+          submitButton.disabled = true;
+          submitButton.textContent = "جاري حفظ كلمة المرور...";
         }
 
         try {
-          const { data } = await db
-            .from("bookings")
-            .select("*")
-            .eq("code", "ADMIN-PASS")
-            .single();
-
-          let currentPass = data ? data.Product || "123456" : "123456";
-          if (oldPass !== currentPass) {
-            showToast("❌ كلمة المرور الحالية غير صحيحة");
-            return;
-          }
-
-          if (data) {
-            await db
-              .from("bookings")
-              .update({ Product: newPass })
-              .eq("code", "ADMIN-PASS");
-          } else {
-            await db
-              .from("bookings")
-              .insert([
-                {
-                  Name: "Admin Config",
-                  Company: "System",
-                  code: "ADMIN-PASS",
-                  Product: newPass,
-                  status: "accepted",
-                },
-              ]);
-          }
+          await callDashboardPasswordFunction({
+            action: "change",
+            oldPassword: oldPass,
+            newPassword: newPass,
+          });
 
           closeChangePasswordModal();
-          showToast(
-            "✨ تم تغيير كلمة المرور وحفظها سحابياً لت تعمل على أي جهاز!",
-          );
+          showToast("✅ تم تغيير كلمة المرور على جميع الأجهزة بنجاح.");
           document.getElementById("old-pass").value = "";
           document.getElementById("new-pass").value = "";
           document.getElementById("confirm-new-pass").value = "";
         } catch (err) {
-          showToast("خطأ أثناء تغيير الباسورد: " + err.message);
+          console.error("Password change error:", err);
+          const message = err.message || "خطأ غير معروف";
+          if (message.toLowerCase().includes("incorrect current password")) {
+            showToast("❌ كلمة المرور الحالية غير صحيحة");
+          } else {
+            showToast("❌ تعذر تغيير كلمة المرور: " + message);
+          }
+        } finally {
+          if (submitButton) {
+            submitButton.disabled = false;
+            submitButton.textContent = "تغيير وحفظ كلمة المرور";
+          }
         }
+        return false;
       }
 
       const RANK_HIERARCHY = {
@@ -1805,8 +2214,7 @@
         renderTable();
       }
 
-      function renderTable() {
-        const tbody = document.getElementById("bookings-tbody");
+      function getFilteredBookings() {
         const searchVal = document
           .getElementById("search-input")
           .value.trim()
@@ -1868,6 +2276,568 @@
         } else {
           filtered.sort((a, b) => b.id - a.id);
         }
+
+        return filtered;
+      }
+
+      // 📤 التصدير: اختيار الحقول أولاً ثم اختيار صيغة الملف
+      const EXPORT_FIELDS = [
+        { key: "code", label: "الكود", get: (r) => r.code || "" },
+        { key: "name", label: "الاسم", get: (r) => r.Name || "" },
+        { key: "rank", label: "الرتبة", get: (r) => r.Rank || "" },
+        { key: "phone", label: "الهاتف", get: (r) => r.Phone || "" },
+        { key: "email", label: "البريد الإلكتروني", get: (r) => r.Email || "" },
+        { key: "company", label: "الشركة", get: (r) => r.Company || "" },
+        {
+          key: "product",
+          label: "المستحضر",
+          get: (r) =>
+            getOrderedDrugEntries(r)
+              .map(
+                (d) =>
+                  (getDrugPref(r.id, d.index).favorite ? "❤️ " : "") + d.name,
+              )
+              .join(" | "),
+        },
+        {
+          key: "category",
+          label: "كاتيجوري الدواء",
+          get: (r) =>
+            getOrderedDrugEntries(r)
+              .map((d) => d.name + ": " + (d.category || ""))
+              .join(" | "),
+        },
+        {
+          key: "molecule",
+          label: "المادة الفعالة",
+          get: (r) =>
+            getOrderedDrugEntries(r)
+              .map((d) => d.name + ": " + d.molecule)
+              .join(" | "),
+        },
+        {
+          key: "dosage",
+          label: "الجرعة",
+          get: (r) =>
+            getOrderedDrugEntries(r)
+              .map((d) => d.name + ": " + d.dosage)
+              .join(" | "),
+        },
+        {
+          key: "price",
+          label: "السعر",
+          get: (r) =>
+            getOrderedDrugEntries(r)
+              .map((d) => d.name + ": " + (d.price ? d.price + " ج.م" : ""))
+              .join(" | "),
+        },
+        { key: "date", label: "التاريخ", get: (r) => r.Date || "" },
+        { key: "status", label: "الحالة", get: (r) => r.status || "pending" },
+      ];
+
+      function openExportModal() {
+        document
+          .getElementById("export-fields-step")
+          .classList.remove("hidden");
+        document.getElementById("export-format-step").classList.add("hidden");
+        document.querySelectorAll(".export-field").forEach((cb) => {
+          cb.checked = true;
+        });
+        document.getElementById("export-select-all").checked = true;
+        document.querySelector(
+          'input[name="export-date-mode"][value="all"]',
+        ).checked = true;
+        document.getElementById("export-date-from").value = "";
+        document.getElementById("export-date-to").value = "";
+        toggleExportDateRange();
+        document.getElementById("export-modal").classList.remove("hidden");
+      }
+
+      function toggleExportDateRange() {
+        const mode =
+          document.querySelector('input[name="export-date-mode"]:checked')
+            ?.value || "all";
+        document
+          .getElementById("export-custom-date-range")
+          .classList.toggle("hidden", mode !== "custom");
+      }
+
+      function exportDateToISO(value) {
+        if (value === null || value === undefined || value === "") return "";
+        const raw = String(value).trim();
+
+        // ISO date or timestamp: YYYY-MM-DD / YYYY-MM-DDTHH:mm:ss
+        let match = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:$|[T\s])/);
+        if (match) {
+          const year = Number(match[1]),
+            month = Number(match[2]),
+            day = Number(match[3]);
+          const check = new Date(Date.UTC(year, month - 1, day));
+          if (
+            check.getUTCFullYear() !== year ||
+            check.getUTCMonth() !== month - 1 ||
+            check.getUTCDate() !== day
+          )
+            return "";
+          return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        }
+
+        // Egyptian day-month-year formats: D/M/YYYY, D-M-YYYY, D.M.YYYY
+        match = raw.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+        if (match) {
+          const day = Number(match[1]),
+            month = Number(match[2]),
+            year = Number(match[3]);
+          const check = new Date(Date.UTC(year, month - 1, day));
+          if (
+            check.getUTCFullYear() !== year ||
+            check.getUTCMonth() !== month - 1 ||
+            check.getUTCDate() !== day
+          )
+            return "";
+          return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        }
+
+        const parsed = new Date(raw);
+        if (!Number.isNaN(parsed.getTime())) {
+          const year = parsed.getFullYear(),
+            month = parsed.getMonth() + 1,
+            day = parsed.getDate();
+          return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        }
+        return "";
+      }
+
+      function closeExportModal() {
+        document.getElementById("export-modal").classList.add("hidden");
+      }
+
+      function toggleExportSelectAll(master) {
+        document.querySelectorAll(".export-field").forEach((cb) => {
+          cb.checked = master.checked;
+        });
+      }
+
+      document.addEventListener("change", function (e) {
+        if (!e.target.classList.contains("export-field")) return;
+        const boxes = Array.from(document.querySelectorAll(".export-field"));
+        document.getElementById("export-select-all").checked = boxes.every(
+          (cb) => cb.checked,
+        );
+      });
+
+      function goToExportFormatStep() {
+        const selected = Array.from(
+          document.querySelectorAll(".export-field:checked"),
+        );
+        if (selected.length === 0) {
+          showToast("⚠️ اختار حقل واحد على الأقل للتصدير");
+          return;
+        }
+        const dateMode =
+          document.querySelector('input[name="export-date-mode"]:checked')
+            ?.value || "all";
+        if (dateMode === "custom") {
+          const from = document.getElementById("export-date-from").value;
+          const to = document.getElementById("export-date-to").value;
+          if (!from || !to) {
+            showToast("⚠️ اختار تاريخ البداية وتاريخ النهاية");
+            return;
+          }
+          if (from > to) {
+            showToast(
+              "⚠️ تاريخ البداية لازم يكون قبل تاريخ النهاية أو نفس اليوم",
+            );
+            return;
+          }
+        }
+        const labels = selected
+          .map((cb) => EXPORT_FIELDS.find((f) => f.key === cb.value)?.label)
+          .filter(Boolean);
+        document.getElementById("export-selected-summary").textContent =
+          `الحقول المختارة (${labels.length}): ${labels.join("، ")}`;
+        document.getElementById("export-fields-step").classList.add("hidden");
+        document
+          .getElementById("export-format-step")
+          .classList.remove("hidden");
+      }
+
+      function backToExportFieldsStep() {
+        document.getElementById("export-format-step").classList.add("hidden");
+        document
+          .getElementById("export-fields-step")
+          .classList.remove("hidden");
+      }
+
+      function escapeExportHtml(value) {
+        return String(value ?? "").replace(
+          /[&<>"']/g,
+          (ch) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[ch],
+        );
+      }
+
+      function formatExportDate(value) {
+        if (!value) return "";
+        const raw = String(value).trim();
+        const iso = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+        if (iso) return `${Number(iso[3])}-${Number(iso[2])}-${iso[1]}`;
+        const dmy = raw.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+        if (dmy) return `${Number(dmy[1])}-${Number(dmy[2])}-${dmy[3]}`;
+        const parsed = new Date(raw);
+        if (!Number.isNaN(parsed.getTime()))
+          return `${parsed.getDate()}-${parsed.getMonth() + 1}-${parsed.getFullYear()}`;
+        return raw;
+      }
+
+      function executeExport(format) {
+        let rows = getFilteredBookings();
+        const dateMode =
+          document.querySelector('input[name="export-date-mode"]:checked')
+            ?.value || "all";
+        if (dateMode === "last30") {
+          const today = new Date();
+          today.setHours(23, 59, 59, 999);
+          const fromDate = new Date(today);
+          fromDate.setDate(fromDate.getDate() - 29);
+          const fromISO = `${fromDate.getFullYear()}-${String(fromDate.getMonth() + 1).padStart(2, "0")}-${String(fromDate.getDate()).padStart(2, "0")}`;
+          const toISO = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+          rows = rows.filter((item) => {
+            const date = exportDateToISO(item.Date);
+            return date && date >= fromISO && date <= toISO;
+          });
+        } else if (dateMode === "custom") {
+          const fromISO = document.getElementById("export-date-from").value;
+          const toISO = document.getElementById("export-date-to").value;
+          rows = rows.filter((item) => {
+            const date = exportDateToISO(item.Date);
+            return date && date >= fromISO && date <= toISO;
+          });
+        }
+        if (!rows || rows.length === 0) {
+          showToast("⚠️ لا توجد بيانات في الفترة الزمنية المحددة للتصدير");
+          return;
+        }
+
+        const selectedKeys = Array.from(
+          document.querySelectorAll(".export-field:checked"),
+        ).map((cb) => cb.value);
+        const fields = EXPORT_FIELDS.filter((field) =>
+          selectedKeys.includes(field.key),
+        );
+        if (fields.length === 0) {
+          showToast("⚠️ اختار حقل واحد على الأقل للتصدير");
+          backToExportFieldsStep();
+          return;
+        }
+
+        const headers = fields.map((field) => field.label);
+        const dataRows = rows.map((row) =>
+          fields.map((field) =>
+            field.key === "date"
+              ? formatExportDate(field.get(row))
+              : field.get(row),
+          ),
+        );
+        const htmlRows = dataRows
+          .map(
+            (row) =>
+              "<tr>" +
+              row
+                .map((cell) => "<td>" + escapeExportHtml(cell) + "</td>")
+                .join("") +
+              "</tr>",
+          )
+          .join("");
+
+        if (format === "excel") {
+          const excelRows = rows
+            .map((record, rowIndex) => {
+              const cells = dataRows[rowIndex]
+                .map((value, colIndex) => {
+                  const field = fields[colIndex];
+                  const hasFavorite = getOrderedDrugEntries(record).some(
+                    (drug) => drug.pref.favorite,
+                  );
+                  const style =
+                    field.key === "product" && hasFavorite
+                      ? ' style="color:#dc2626;font-weight:bold;background:#fee2e2"'
+                      : "";
+                  return (
+                    "<td" + style + ">" + escapeExportHtml(value) + "</td>"
+                  );
+                })
+                .join("");
+              return "<tr>" + cells + "</tr>";
+            })
+            .join("");
+          const excelHtml =
+            '<html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>table{border-collapse:collapse}th,td{border:1px solid #777;padding:6px;text-align:right}th{background:#e8edf3;font-weight:bold}</style></head><body><table><thead><tr>' +
+            headers
+              .map((h) => "<th>" + escapeExportHtml(h) + "</th>")
+              .join("") +
+            "</tr></thead><tbody>" +
+            excelRows +
+            "</tbody></table></body></html>";
+          const blob = new Blob(["\\ufeff", excelHtml], {
+            type: "application/vnd.ms-excel;charset=utf-8",
+          });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "bookings-export.xls";
+          a.click();
+          URL.revokeObjectURL(url);
+          closeExportModal();
+          showToast("✅ تم تصدير ملف Excel بنجاح");
+          return;
+        }
+
+        if (format === "word") {
+          // First page group: first six selected fields for all records.
+          // Continuation groups preserve row order and repeat selected code/name identifiers.
+          const columnsPerTable = 6;
+          const wordTables = [];
+          const identityIndexes = ["code", "name"]
+            .map((key) => fields.findIndex((field) => field.key === key))
+            .filter((index) => index >= 0);
+
+          for (
+            let startIndex = 0;
+            startIndex < fields.length;
+            startIndex += columnsPerTable
+          ) {
+            const groupFields = fields.slice(
+              startIndex,
+              startIndex + columnsPerTable,
+            );
+            const isContinuation = startIndex > 0;
+            const repeatedIdentityIndexes = isContinuation
+              ? identityIndexes.filter(
+                  (index) =>
+                    index < startIndex || index >= startIndex + columnsPerTable,
+                )
+              : [];
+            const repeatedIdentityHeaders = repeatedIdentityIndexes
+              .map(
+                (index) =>
+                  "<th>" +
+                  escapeExportHtml(fields[index].label) +
+                  " (للتعريف)</th>",
+              )
+              .join("");
+            const groupHeaders = groupFields
+              .map((field) => "<th>" + escapeExportHtml(field.label) + "</th>")
+              .join("");
+
+            const groupRows = dataRows
+              .map((row, rowIndex) => {
+                const repeatedCells = repeatedIdentityIndexes
+                  .map(
+                    (index) => "<td>" + escapeExportHtml(row[index]) + "</td>",
+                  )
+                  .join("");
+                const cells = row
+                  .slice(startIndex, startIndex + columnsPerTable)
+                  .map((cell) => "<td>" + escapeExportHtml(cell) + "</td>")
+                  .join("");
+                return (
+                  '<tr><td class="row-number">' +
+                  (rowIndex + 1) +
+                  "</td>" +
+                  repeatedCells +
+                  cells +
+                  "</tr>"
+                );
+              })
+              .join("");
+
+            const totalColumns =
+              1 + repeatedIdentityIndexes.length + groupFields.length;
+            const otherWidth = 93 / Math.max(1, totalColumns - 1);
+            const colGroup =
+              '<colgroup><col style="width:7%">' +
+              Array.from(
+                { length: totalColumns - 1 },
+                () => '<col style="width:' + otherWidth + '%">',
+              ).join("") +
+              "</colgroup>";
+            const pageBreak = isContinuation
+              ? '<br clear="all" style="mso-special-character:line-break;page-break-before:always" /><div style="page-break-before:always;break-before:page;mso-break-type:page-break;">&nbsp;</div>'
+              : "";
+            const heading = isContinuation
+              ? "تكملة نفس السجلات — الحقول " +
+                (startIndex + 1) +
+                " إلى " +
+                Math.min(startIndex + columnsPerTable, fields.length)
+              : "الصفحة الأولى — الحقول " +
+                (startIndex + 1) +
+                " إلى " +
+                Math.min(startIndex + columnsPerTable, fields.length);
+
+            wordTables.push(
+              pageBreak +
+                '<h3 class="page-heading">' +
+                heading +
+                "</h3>" +
+                "<table>" +
+                colGroup +
+                '<thead><tr><th class="row-number">م</th>' +
+                repeatedIdentityHeaders +
+                groupHeaders +
+                "</tr></thead><tbody>" +
+                groupRows +
+                "</tbody></table>",
+            );
+          }
+
+          const tableHtml =
+            '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" lang="ar" dir="rtl"><head><meta charset="utf-8" /><style>' +
+            "@page Section1{size:11in 8.5in;mso-page-orientation:landscape;margin:0.3in;}div.Section1{page:Section1;}" +
+            "body{font-family:Tahoma,Arial,sans-serif;direction:rtl;font-size:9pt;}" +
+            "h2{text-align:center;font-size:16pt;margin:0 0 14pt;}" +
+            "h3{font-size:10pt;margin:14pt 0 6pt;page-break-after:avoid;}h3.page-heading{page-break-after:avoid;}" +
+            "table{border-collapse:collapse;width:100%;table-layout:fixed;margin:0 0 12pt;mso-table-layout-alt:fixed;}" +
+            "th,td{border:1px solid #555;padding:4px 3px;text-align:right;vertical-align:top;white-space:normal;word-wrap:break-word;overflow-wrap:break-word;font-size:8pt;}" +
+            "th{background:#e8edf3;font-weight:bold;}" +
+            ".row-number{text-align:center;width:7%;}" +
+            "tr{page-break-inside:avoid;}" +
+            '</style></head><body><div class="Section1"><h2>تقرير الزيارات الطبية</h2>' +
+            wordTables.join("") +
+            "</div><\/body><\/html>";
+
+          const blob = new Blob(["\ufeff", tableHtml], {
+            type: "application/msword;charset=utf-8",
+          });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "bookings-export.doc";
+          a.click();
+          URL.revokeObjectURL(url);
+          closeExportModal();
+          showToast("✅ تم تصدير ملف Word بنجاح");
+          return;
+        }
+
+        if (format === "pdf") {
+          const printWindow = window.open("", "_blank");
+          if (!printWindow) {
+            showToast("⚠️ اسمح بفتح النوافذ المنبثقة لتصدير PDF");
+            return;
+          }
+          const html =
+            '<html lang="ar" dir="rtl"><head><meta charset="utf-8" /><title>تقرير الزيارات - PDF</title><style>@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}body{font-family:Tahoma,Arial,sans-serif;padding:0;direction:rtl}h2{text-align:center;margin:0 0 12px;font-size:16px}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8px}thead{display:table-header-group}tr{page-break-inside:avoid}th,td{border:1px solid #333;padding:4px 3px;text-align:right;vertical-align:top;white-space:normal;overflow-wrap:anywhere;word-break:break-word}th{background:#f1f5f9;font-weight:bold}</style></head><body><h2>تقرير الزيارات الطبية</h2><table><thead><tr>' +
+            headers
+              .map((h) => "<th>" + escapeExportHtml(h) + "</th>")
+              .join("") +
+            "</tr></thead><tbody>" +
+            htmlRows +
+            "</tbody></table><\/body><\/html>";
+          printWindow.document.write(html);
+          printWindow.document.close();
+          printWindow.focus();
+          setTimeout(() => printWindow.print(), 300);
+          closeExportModal();
+          showToast("✅ تم فتح نافذة تصدير PDF");
+        }
+      }
+
+      // تفضيلات الأدوية (المفضلة والترتيب) محفوظة محلياً في هذا المتصفح.
+      const DRUG_PREFS_KEY = "doctor_dashboard_drug_preferences_v1";
+      function readDrugPrefs() {
+        try {
+          return JSON.parse(localStorage.getItem(DRUG_PREFS_KEY) || "{}");
+        } catch (_) {
+          return {};
+        }
+      }
+      function getDrugPref(rowId, drugIndex) {
+        const all = readDrugPrefs();
+        return (
+          all[String(rowId) + ":" + String(drugIndex)] || {
+            favorite: false,
+            order: "",
+          }
+        );
+      }
+      function setDrugPref(rowId, drugIndex, patch) {
+        const all = readDrugPrefs();
+        const key = String(rowId) + ":" + String(drugIndex);
+        all[key] = {
+          ...(all[key] || { favorite: false, order: "" }),
+          ...patch,
+        };
+        try {
+          localStorage.setItem(DRUG_PREFS_KEY, JSON.stringify(all));
+        } catch (_) {
+          showToast("تعذر حفظ تفضيلات الدواء في هذا المتصفح");
+        }
+        renderTable();
+      }
+      function getOrderedDrugEntries(row) {
+        let extras = [];
+        try {
+          extras = JSON.parse(row.extra_products || "[]");
+        } catch (_) {}
+        if (!Array.isArray(extras)) extras = [];
+        const entries = [];
+        if (row.Product)
+          entries.push({
+            name: row.Product,
+            category: row.category || "",
+            molecule: row.active_molecule || "",
+            dosage: row.dosage || "",
+            price: row.price || "",
+            index: 0,
+          });
+        extras.forEach((item, i) => {
+          if (item && (item.name || item.Product))
+            entries.push({
+              name: item.name || item.Product,
+              category: item.category || "",
+              molecule: item.molecule || "",
+              dosage: item.dosage || "",
+              price: item.price || "",
+              index: i + 1,
+            });
+        });
+        return entries
+          .map((item) => ({ ...item, pref: getDrugPref(row.id, item.index) }))
+          .sort((a, b) => {
+            if (!!a.pref.favorite !== !!b.pref.favorite)
+              return a.pref.favorite ? -1 : 1;
+            const ao = Number(a.pref.order),
+              bo = Number(b.pref.order);
+            const av = Number.isFinite(ao) && ao > 0 ? ao : 999999;
+            const bv = Number.isFinite(bo) && bo > 0 ? bo : 999999;
+            return av - bv || a.index - b.index;
+          });
+      }
+      function renderDrugPreferenceControls(row, drugIndex, drugName) {
+        const pref = getDrugPref(row.id, drugIndex);
+        const safeName = String(drugName || "")
+          .replace(/&/g, "&amp;")
+          .replace(/"/g, "&quot;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+        return `<div class="mt-1 flex items-center gap-2 flex-wrap">
+          <button type="button" onclick="setDrugPref(${Number(row.id)},${Number(drugIndex)},{favorite:${!pref.favorite}})" title="${pref.favorite ? "إزالة من المفضلة" : "إضافة للمفضلة"}" class="text-sm ${pref.favorite ? "text-rose-400" : "text-slate-500"} hover:text-rose-400">${pref.favorite ? "❤️ مفضل" : "♡ إضافة للمفضلة"}</button>
+          <label class="text-[10px] text-slate-400">ترتيب التصدير
+            <input type="number" min="1" step="1" value="${pref.order || ""}" placeholder="—" onchange="setDrugPref(${Number(row.id)},${Number(drugIndex)},{order:this.value})" class="ml-1 w-14 rounded border border-slate-600 bg-slate-800 px-1 py-0.5 text-center text-white">
+          </label>
+        </div>`;
+      }
+
+      function renderTable() {
+        const tbody = document.getElementById("bookings-tbody");
+        const filtered = getFilteredBookings();
 
         const banner = document.getElementById("active-filter-banner");
         const bannerText = document.getElementById("active-filter-text");
@@ -1939,16 +2909,25 @@
 
             const extraProdsHTML =
               extraProdsList.length > 0
-                ? `<button onclick='openExtraProductsModal(${JSON.stringify(extraProdsList)})' class="mt-1 px-2 py-0.5 bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 border border-amber-500/40 rounded text-[10px] font-bold transition-all block">
-                      💊 ${extraProdsList.length} مستحضرات إضافية
-                    </button>`
+                ? `<div class="mt-2 space-y-2 border-t border-slate-700/70 pt-2">${extraProdsList
+                    .map((item, idx) => {
+                      const pref = getDrugPref(row.id, idx + 1);
+                      return `<div class="rounded-lg ${pref.favorite ? "border border-rose-500/60 bg-rose-950/20" : "bg-slate-900/60"} p-2 space-y-0.5">
+                      <div class="text-[11px] font-bold ${pref.favorite ? "text-rose-300" : "text-brand-gold"}">${pref.favorite ? "❤️ " : ""}${item.name || "---"}</div>
+                      <div class="text-[10px] text-sky-300">Category: ${item.category || "---"}</div>
+                      <div class="text-[10px] text-slate-300">المادة الفعالة: ${item.molecule || "---"}</div>
+                      <div class="text-[10px] text-slate-300">الجرعة: ${item.dosage || "---"}</div>
+                      <div class="text-[10px] text-emerald-400 font-bold">السعر: ${item.price ? item.price + " ج.م" : "---"}</div>
+                      ${renderDrugPreferenceControls(row, idx + 1, item.name || "")}
+                    </div>`;
+                    })
+                    .join("")}</div>`
                 : "";
 
             const clinicBadge = row.in_clinic
               ? `<div class="mt-1"><span class="px-2 py-0.5 rounded-md text-[10px] font-black bg-brand-gold text-brand-dark border border-brand-gold animate-pulse">📍 متواجد بالعيادة الآن</span></div>`
               : "";
 
-            // التحقق من إمكانية إلغاء الزيارة من قبل المندوب (إذا كان الموعد في المستقبل)
             const visitDate = new Date(row.Date);
             const currentDate = new Date();
             currentDate.setHours(0, 0, 0, 0);
@@ -1988,9 +2967,12 @@
                       </td>
                       <td class="p-4 font-semibold text-slate-200">${row.Company || "---"}</td>
                       <td class="p-4">
-                          <div class="font-bold text-brand-gold">${row.Product || "---"}</div>
-                          <div class="text-[10px] text-slate-300">مادة: ${row.active_molecule || "---"} | الجرعة: ${row.dosage || "---"}</div>
+                          <div class="font-bold ${getDrugPref(row.id, 0).favorite ? "text-rose-300" : "text-brand-gold"}">${getDrugPref(row.id, 0).favorite ? "❤️ " : ""}${row.Product || "---"}</div>
+                          <div class="text-[10px] text-sky-300">Category: ${row.category || "---"}</div>
+                          <div class="text-[10px] text-slate-300">المادة الفعالة: ${row.active_molecule || "---"}</div>
+                          <div class="text-[10px] text-slate-300">الجرعة: ${row.dosage || "---"}</div>
                           <div class="text-[10px] text-emerald-400 font-bold">السعر: ${row.price ? row.price + " ج.م" : "---"}</div>
+                          ${renderDrugPreferenceControls(row, 0, row.Product || "")}
                           ${extraProdsHTML}
                       </td>
                       <td class="p-4">
@@ -2068,6 +3050,7 @@
                 placeholder="اسم المستحضر الإضافي"
                 class="extra-prod-name w-full bg-slate-950 border border-slate-700 rounded-xl p-2 text-white text-xs"
               />
+              <select class="extra-prod-category w-full bg-slate-950 border border-slate-700 rounded-xl p-2 text-white text-[11px]"><option value="">اختر تصنيف الدواء</option><option value="Anti-edematous/anti-inflammatory">Anti-edematous/anti-inflammatory</option><option value="NSAIDs">NSAIDs</option><option value="Muscle relaxant">Muscle relaxant</option><option value="Neuropathic Pain/ Neuroprotective drugs">Neuropathic Pain/ Neuroprotective drugs</option><option value="Gastroprotective drugs">Gastroprotective drugs</option><option value="Topical preparations">Topical preparations</option><option value="Chondroprotective drugs">Chondroprotective drugs</option><option value="Calcium supplements">Calcium supplements</option><option value="Vitamin D">Vitamin D</option><option value="Osteoporosis medications">Osteoporosis medications</option><option value="Wound care">Wound care</option><option value="Gout medication">Gout medication</option><option value="Bone supplements">Bone supplements</option><option value="Intraarticular injections">Intraarticular injections</option><option value="Antibiotics">Antibiotics</option><option value="Anticoagulants">Anticoagulants</option><option value="Multivitamin preparations">Multivitamin preparations</option><option value="Magnesium supplements">Magnesium supplements</option><option value="Others">Others</option></select>
               <div class="grid grid-cols-3 gap-2">
                 <input
                   type="text"
@@ -2108,6 +3091,7 @@
                 value="${prod.name || ""}"
                 class="edit-extra-prod-name w-full bg-slate-950 border border-slate-700 rounded-xl p-2 text-white text-xs"
               />
+              <input type="text" placeholder="Category / تصنيف الدواء" value="${prod.category || ""}" class="edit-extra-prod-category w-full bg-slate-950 border border-slate-700 rounded-xl p-2 text-white text-[11px]" />
               <div class="grid grid-cols-3 gap-2">
                 <input
                   type="text"
@@ -2145,6 +3129,7 @@
               (item, idx) => `
                   <div class="p-3 bg-slate-900/90 rounded-xl border border-slate-700 space-y-1">
                       <div class="text-brand-gold font-bold">مستحضر إضافي #${idx + 1}: ${item.name || "---"}</div>
+                      <div class="text-sky-300 text-[11px]">Category: ${item.category || "---"}</div>
                       <div class="text-brand-teal text-[11px]">المادة الفعالة: ${item.molecule || "---"} | الجرعة: ${item.dosage || "---"}</div>
                       <div class="text-emerald-400 text-[11px] font-bold">السعر: ${item.price ? item.price + " ج.م" : "---"}</div>
                   </div>
@@ -2370,7 +3355,6 @@
             .limit(1);
 
           if (existingRep && existingRep.length > 0) {
-            // منع تكرار الزيارة في نفس اليوم لنفس الكود
             const sameDayBooking = existingRep.find((b) => b.Date === dateVal);
             if (sameDayBooking) {
               showToast(
@@ -2389,16 +3373,23 @@
             codeToUse = generateUniqueCode();
           }
 
-          // جمع المنتجات الإضافية
           const extraProductsList = [];
           document.querySelectorAll(".extra-product-item").forEach((item) => {
             const name = item.querySelector(".extra-prod-name").value.trim();
+            const category =
+              item.querySelector(".extra-prod-category")?.value.trim() || "";
             const molecule = item.querySelector(".extra-prod-mol").value.trim();
             const dosage = item.querySelector(".extra-prod-dos").value.trim();
             const price =
               parseFloat(item.querySelector(".extra-prod-price").value) || 0;
             if (name) {
-              extraProductsList.push({ name, molecule, dosage, price });
+              extraProductsList.push({
+                name,
+                category,
+                molecule,
+                dosage,
+                price,
+              });
             }
           });
 
@@ -2416,6 +3407,7 @@
               Phone: document.getElementById("add-phone").value.trim(),
               Company: companyVal,
               Product: document.getElementById("add-product").value.trim(),
+              category: document.getElementById("add-category").value.trim(),
               active_molecule: document
                 .getElementById("add-molecule")
                 .value.trim(),
@@ -2651,6 +3643,7 @@
         document.getElementById("edit-phone").value = record.Phone || "";
         document.getElementById("edit-company").value = record.Company || "";
         document.getElementById("edit-product").value = record.Product || "";
+        document.getElementById("edit-category").value = record.category || "";
         document.getElementById("edit-molecule").value =
           record.active_molecule || "";
         document.getElementById("edit-dosage").value = record.dosage || "";
@@ -2691,6 +3684,9 @@
             const name = item
               .querySelector(".edit-extra-prod-name")
               .value.trim();
+            const category =
+              item.querySelector(".edit-extra-prod-category")?.value.trim() ||
+              "";
             const molecule = item
               .querySelector(".edit-extra-prod-mol")
               .value.trim();
@@ -2701,7 +3697,13 @@
               parseFloat(item.querySelector(".edit-extra-prod-price").value) ||
               0;
             if (name) {
-              extraProductsList.push({ name, molecule, dosage, price });
+              extraProductsList.push({
+                name,
+                category,
+                molecule,
+                dosage,
+                price,
+              });
             }
           });
 
@@ -2712,6 +3714,7 @@
           Phone: document.getElementById("edit-phone").value.trim(),
           Company: document.getElementById("edit-company").value.trim(),
           Product: document.getElementById("edit-product").value.trim(),
+          category: document.getElementById("edit-category").value.trim(),
           active_molecule: document
             .getElementById("edit-molecule")
             .value.trim(),
@@ -2808,7 +3811,6 @@
           .join("");
       }
 
-      // حفظ إعدادات السعة سحابياً في جدول bookings تحت كود CLINIC-SETTINGS لتتزامن على أي جهاز
       async function saveCapacitySettings() {
         capacitySettings.sat = parseInt(
           document.getElementById("cap-sat").value,
