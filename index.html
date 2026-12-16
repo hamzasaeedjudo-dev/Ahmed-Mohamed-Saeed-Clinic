@@ -43,6 +43,15 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <style>
+      /* إخفاء شكل الـ scrollbar مع بقاء إمكانية التمرير (scroll) */
+      * {
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+      }
+      *::-webkit-scrollbar {
+        display: none;
+      }
+
       body {
         background: radial-gradient(
           circle at top right,
@@ -504,20 +513,33 @@
                   <h4
                     class="text-base font-bold text-brand-gold border-b border-slate-800 pb-2"
                   >
-                    الخطوة 2: بيانات المنتج
+                    الخطوة 2: بيانات المنتج (برجاء إدخال جميع المنتجات)
                   </h4>
 
-                  <div>
-                    <label class="block text-xs font-bold text-slate-300 mb-1"
-                      >اسم المنتج / المستحضر الأساسي *</label
-                    >
-                    <input
-                      type="text"
-                      id="product"
-                      placeholder="اسم المستحضر العلمي/التجاري"
-                      class="form-input w-full px-4 py-3 rounded-xl text-sm"
-                      oninput="updateLiveTicket()"
-                    />
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label class="block text-xs font-bold text-slate-300 mb-1"
+                        >اسم المنتج / المستحضر الأساسي *</label
+                      >
+                      <input
+                        type="text"
+                        id="product"
+                        placeholder="اسم المستحضر العلمي/التجاري"
+                        class="form-input w-full px-4 py-3 rounded-xl text-sm"
+                        oninput="updateLiveTicket()"
+                      />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-bold text-slate-300 mb-1"
+                        >تصنيف الدواء (Category) *</label
+                      >
+                      <select
+                        id="category"
+                        class="form-input w-full px-4 py-3 rounded-xl text-sm"
+                      >
+                        <option value="">اختر تصنيف الدواء</option>
+                      </select>
+                    </div>
                   </div>
 
                   <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -558,16 +580,16 @@
                     </div>
                   </div>
 
-                  <!-- 💊 قسم إضافة منتج آخر (اختياري) -->
+                  <!-- 💊 قسم إضافة منتج آخر -->
                   <div class="pt-2">
                     <div id="second-product-container"></div>
                     <button
                       type="button"
                       id="add-second-product-btn"
                       onclick="addSecondProductField()"
-                      class="w-full py-2.5 border border-dashed border-brand-teal/60 text-brand-teal hover:bg-brand-teal/10 rounded-xl text-xs font-bold transition-all"
+                      class="w-full py-2.5 bg-brand-gold hover:bg-brand-goldHover text-brand-dark rounded-xl text-xs font-black transition-all shadow-md"
                     >
-                      + إضافة منتج آخر (اختياري)
+                      + إضافة منتج آخر
                     </button>
                   </div>
 
@@ -645,8 +667,9 @@
                   <div
                     class="p-4 rounded-xl bg-emerald-950/50 border border-emerald-500/30 text-xs text-emerald-200 leading-relaxed"
                   >
-                    📌 <strong>تنبيه:</strong> بعد إرسال الطلب، ستحصل على كود خاص
-                    يمكنك استخدامه لمتابعة حالة القبول أو إلغاء الزيارة في أي وقت.
+                    📌 <strong>تنبيه:</strong> بعد إرسال الطلب، ستحصل على كود
+                    خاص يمكنك استخدامه لمتابعة حالة القبول أو إلغاء الزيارة في
+                    أي وقت.
                   </div>
 
                   <div class="pt-6 flex justify-between">
@@ -731,6 +754,37 @@
         "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Indic3Bocm9sdXdnbWxjcXRxZmx5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NjQ4MzYsImV4cCI6MjEwNjU0MDgzNn0.yPaxMZYbVUxTGOeIGoCOIp_WZ-flg5PXA73lnVzJBbs";
       const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+      const RAW_DRUG_CATEGORIES = [
+        "Anti-edematous/anti-inflammatory",
+        "NSAIDs",
+        "Muscle relaxant",
+        "Neuropathic Pain/ Neuroprotective drugs",
+        "Gastroprotective drugs",
+        "Topical preparations",
+        "Chondroprotective drugs",
+        "Calcium supplements",
+        "Vitamin D",
+        "Osteoporosis medications",
+        "Wound care",
+        "Gout medication",
+        "Bone supplements",
+        "Intraarticular injections",
+        "Antibiotics",
+        "Anticoagulants",
+        "Multivitamin preparations",
+        "Magnesium supplements",
+        "Others",
+      ];
+
+      const DRUG_CATEGORIES = [
+        ...RAW_DRUG_CATEGORIES.filter(
+          (c) => c.trim().toLowerCase() !== "others",
+        ).sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" })),
+        ...RAW_DRUG_CATEGORIES.filter(
+          (c) => c.trim().toLowerCase() === "others",
+        ),
+      ];
+
       let currentStep = 1;
       let accCount = 0;
       let activeRecord = null;
@@ -747,6 +801,16 @@
         overrides: {},
       };
       let allBookingsCounts = {};
+
+      function populateCategoryOptions(selectEl, selectedValue = "") {
+        if (!selectEl) return;
+        selectEl.innerHTML =
+          `<option value="">اختر تصنيف الدواء</option>` +
+          DRUG_CATEGORIES.map(
+            (cat) =>
+              `<option value="${cat}" ${cat === selectedValue ? "selected" : ""}>${cat}</option>`,
+          ).join("");
+      }
 
       function showToast(message) {
         const toast = document.getElementById("toast");
@@ -773,7 +837,113 @@
         return emailRegex.test(cleanEmail);
       }
 
-      function goToStep(step) {
+      async function findPreviousBookingByEmailOrName(email, company, name) {
+        const cleanEmail = (email || "").trim().toLowerCase();
+        const cleanCompany = (company || "").trim().toLowerCase();
+        const cleanName = (name || "").trim().toLowerCase();
+
+        const { data, error } = await db
+          .from("bookings")
+          .select("*")
+          .not("code", "in", "(ADMIN-PASS,CLINIC-SETTINGS)")
+          .order("id", { ascending: false });
+
+        if (error || !data) return null;
+
+        // أولوية 1: تطابق البريد الإلكتروني + اسم الشركة
+        if (cleanEmail && cleanCompany) {
+          const matchEmailCompany = data.find(
+            (r) =>
+              (r.Email || "").trim().toLowerCase() === cleanEmail &&
+              (r.Company || "").trim().toLowerCase() === cleanCompany &&
+              r.code,
+          );
+          if (matchEmailCompany) return matchEmailCompany;
+        }
+
+        // أولوية 2: تطابق البريد الإلكتروني فقط
+        if (cleanEmail) {
+          const matchEmail = data.find(
+            (r) =>
+              (r.Email || "").trim().toLowerCase() === cleanEmail && r.code,
+          );
+          if (matchEmail) return matchEmail;
+        }
+
+        // أولوية 3: لو دخل الاسم + الشركة (أو الاسم فقط) بعد نسيان الكود
+        if (cleanName && cleanCompany) {
+          const matchNameCompany = data.find(
+            (r) =>
+              (r.Name || "").trim().toLowerCase() === cleanName &&
+              (r.Company || "").trim().toLowerCase() === cleanCompany &&
+              r.code,
+          );
+          if (matchNameCompany) return matchNameCompany;
+        }
+
+        if (cleanName) {
+          const matchName = data.find(
+            (r) => (r.Name || "").trim().toLowerCase() === cleanName && r.code,
+          );
+          if (matchName) return matchName;
+        }
+
+        return null;
+      }
+
+      function autoFillIfEmpty(record) {
+        if (!record) return;
+        activeRecord = record;
+
+        if (!document.getElementById("name").value.trim() && record.Name) {
+          document.getElementById("name").value = record.Name;
+        }
+        if (!document.getElementById("rank").value && record.Rank) {
+          document.getElementById("rank").value = record.Rank;
+        }
+        if (!document.getElementById("email").value.trim() && record.Email) {
+          document.getElementById("email").value = record.Email;
+        }
+        if (!document.getElementById("phone").value.trim() && record.Phone) {
+          document.getElementById("phone").value = record.Phone;
+        }
+        if (
+          !document.getElementById("company").value.trim() &&
+          record.Company
+        ) {
+          document.getElementById("company").value = record.Company;
+        }
+
+        if (
+          !document.getElementById("product").value.trim() &&
+          record.Product
+        ) {
+          document.getElementById("product").value = record.Product;
+        }
+        if (!document.getElementById("category").value && record.category) {
+          document.getElementById("category").value = record.category;
+        }
+        if (
+          !document.getElementById("active_molecule").value.trim() &&
+          record.active_molecule
+        ) {
+          document.getElementById("active_molecule").value =
+            record.active_molecule;
+        }
+        if (!document.getElementById("dosage").value.trim() && record.dosage) {
+          document.getElementById("dosage").value = record.dosage;
+        }
+        if (!document.getElementById("price").value.trim() && record.price) {
+          document.getElementById("price").value = record.price;
+        }
+
+        if (record.code) {
+          document.getElementById("preview-code").textContent = record.code;
+        }
+        updateLiveTicket();
+      }
+
+      async function goToStep(step) {
         if (step > currentStep) {
           if (currentStep === 1) {
             const name = document.getElementById("name").value.trim();
@@ -786,10 +956,28 @@
               showToast("⚠️ يرجى ملء كافة البيانات الأساسية المطلوبة");
               return;
             }
+
+            // فحص وجود سجل سابق وعمل Fill Automatic إذا كان المندوب قد حجز مسبقاً ونسِي الكود
+            const prevRecord = await findPreviousBookingByEmailOrName(
+              email,
+              company,
+              name,
+            );
+            if (prevRecord) {
+              autoFillIfEmpty(prevRecord);
+              showToast(
+                `✨ تم العثور على حجزك السابق وتمت تعبئة بياناتك (الكود: ${prevRecord.code})`,
+              );
+            }
           } else if (currentStep === 2) {
             const product = document.getElementById("product").value.trim();
+            const category = document.getElementById("category").value;
             if (!product) {
               showToast("⚠️ يرجى إدخال اسم المستحضر الأساسي");
+              return;
+            }
+            if (!category) {
+              showToast("⚠️ يرجى اختيار تصنيف الدواء");
               return;
             }
           }
@@ -840,7 +1028,8 @@
           document.getElementById("product").value || "---";
 
         const d = document.getElementById("date").value;
-        document.getElementById("preview-datetime").textContent = d || "لم يحدد بعد";
+        document.getElementById("preview-datetime").textContent =
+          d || "لم يحدد بعد";
       }
 
       function fillFormWithRecord(record) {
@@ -851,6 +1040,10 @@
         document.getElementById("phone").value = record.Phone || "";
         document.getElementById("company").value = record.Company || "";
         document.getElementById("product").value = record.Product || "";
+        populateCategoryOptions(
+          document.getElementById("category"),
+          record.category || "",
+        );
         document.getElementById("active_molecule").value =
           record.active_molecule || "";
         document.getElementById("dosage").value = record.dosage || "";
@@ -978,8 +1171,7 @@
           showToast("⚠️ يرجى استرجاع الكود أولاً");
           return;
         }
-        if (!confirm("هل أنت متأكد من إلغاء وحذف هذه الزيارة نهائياً؟"))
-          return;
+        if (!confirm("هل أنت متأكد من إلغاء وحذف هذه الزيارة نهائياً؟")) return;
 
         try {
           const { error } = await db
@@ -990,12 +1182,15 @@
           if (error) throw error;
 
           showToast("❌ تم إلغاء وحذف الزيارة نهائياً بنجاح.");
-          
+
           // تفريغ الشاشة وتحديث الحقول
           document.getElementById("lookup-code").value = "";
           document.getElementById("arrival-box").classList.add("hidden");
-          document.getElementById("history-dropdown-box").classList.add("hidden");
+          document
+            .getElementById("history-dropdown-box")
+            .classList.add("hidden");
           document.getElementById("wizard-form").reset();
+          populateCategoryOptions(document.getElementById("category"));
           updateLiveTicket();
         } catch (err) {
           showToast("خطأ أثناء الحذف: " + err.message);
@@ -1035,10 +1230,13 @@
         container.innerHTML = `
           <div class="p-3 rounded-xl bg-slate-900/90 border border-brand-teal/50 space-y-2 text-xs relative mb-2" id="second-prod-box">
             <div class="flex justify-between items-center text-brand-gold font-bold">
-              <span>💊 منتج آخر (اختياري)</span>
+              <span>💊 منتج آخر</span>
               <button type="button" onclick="removeSecondProductField()" class="text-rose-400 hover:text-rose-300">إزالة</button>
             </div>
-            <input type="text" id="sec_product" class="form-input w-full px-3 py-2 rounded-lg text-xs" placeholder="اسم المنتج الآخر..." />
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+              <input type="text" id="sec_product" class="form-input w-full px-3 py-2 rounded-lg text-xs" placeholder="اسم المنتج الآخر..." />
+              <select id="sec_category" class="form-input w-full px-3 py-2 rounded-lg text-xs"></select>
+            </div>
             <div class="grid grid-cols-3 gap-2">
               <input type="text" id="sec_molecule" class="form-input px-2 py-2 rounded-lg text-xs" placeholder="المادة الفعالة" />
               <input type="text" id="sec_dosage" class="form-input px-2 py-2 rounded-lg text-xs" placeholder="الجرعة" />
@@ -1046,6 +1244,7 @@
             </div>
           </div>
         `;
+        populateCategoryOptions(document.getElementById("sec_category"));
         btn.classList.add("hidden");
       }
 
@@ -1100,13 +1299,15 @@
           `${accCount} مرافقين`;
       }
 
+      // توليد كود لا يحتوي نهائياً على حرف O أو الرقم 0
       function generateUniqueCode() {
-        const timePart = Date.now().toString(36).slice(-3).toUpperCase();
-        const randPart = Math.random()
-          .toString(36)
-          .substring(2, 5)
-          .toUpperCase();
-        return `REP-${timePart}${randPart}`;
+        const safeChars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        let code = "REP-";
+        for (let i = 0; i < 6; i++) {
+          const randIdx = Math.floor(Math.random() * safeChars.length);
+          code += safeChars[randIdx];
+        }
+        return code.replace(/[O0]/gi, "7");
       }
 
       async function handleFormSubmit(e) {
@@ -1126,6 +1327,7 @@
         }
 
         let productVal = document.getElementById("product").value.trim();
+        const categoryVal = document.getElementById("category").value;
         const moleculeVal = document
           .getElementById("active_molecule")
           .value.trim();
@@ -1138,15 +1340,28 @@
           showToast("⚠️ يرجى إدخال اسم المستحضر الأساسي");
           return;
         }
+        if (!categoryVal) {
+          goToStep(2);
+          showToast("⚠️ يرجى اختيار تصنيف الدواء");
+          return;
+        }
 
         const secProdInput = document.getElementById("sec_product");
         let extraProdsList = [];
         if (secProdInput && secProdInput.value.trim()) {
           const secName = secProdInput.value.trim();
+          const secCat = document.getElementById("sec_category")?.value || "";
           const secMol = document.getElementById("sec_molecule").value.trim();
           const secDos = document.getElementById("sec_dosage").value.trim();
-          const secPrice = parseFloat(document.getElementById("sec_price").value) || 0;
-          extraProdsList.push({ name: secName, molecule: secMol, dosage: secDos, price: secPrice });
+          const secPrice =
+            parseFloat(document.getElementById("sec_price").value) || 0;
+          extraProdsList.push({
+            name: secName,
+            category: secCat || categoryVal,
+            molecule: secMol,
+            dosage: secDos,
+            price: secPrice,
+          });
         }
 
         const accReps = [];
@@ -1177,35 +1392,52 @@
         try {
           let codeToUse = null;
 
-          const { data: existingRep } = await db
+          // ربط الكود بالإيميل والشركة أولاً (ويظل نفس الكود حتى لو غيّر الاسم أو أضاف منتجاً)
+          const { data: byEmailCompany } = await db
             .from("bookings")
             .select("code, Date")
-            .ilike("Name", nameVal)
+            .ilike("Email", emailVal)
             .ilike("Company", companyVal)
             .order("id", { ascending: false })
             .limit(1);
 
-          if (existingRep && existingRep.length > 0 && existingRep[0].code) {
-            codeToUse = existingRep[0].code;
-
-            // منع تكرار الزيارة في نفس اليوم لنفس الكود
-            const { data: sameDayCheck } = await db
+          if (
+            byEmailCompany &&
+            byEmailCompany.length > 0 &&
+            byEmailCompany[0].code
+          ) {
+            codeToUse = byEmailCompany[0].code;
+          } else {
+            const { data: existingRep } = await db
               .from("bookings")
-              .select("id")
-              .eq("code", codeToUse)
-              .eq("Date", dateVal)
+              .select("code, Date")
+              .ilike("Name", nameVal)
+              .ilike("Company", companyVal)
+              .order("id", { ascending: false })
               .limit(1);
 
-            if (sameDayCheck && sameDayCheck.length > 0) {
-              showToast(
-                "⚠️ عذراً، لديك بالفعل زيارة مسجلة بهذا الكود في نفس هذا التاريخ!",
-              );
-              submitBtn.disabled = false;
-              submitBtn.textContent = "تأكيد وإرسال طلب الزيارة ✨";
-              return;
+            if (existingRep && existingRep.length > 0 && existingRep[0].code) {
+              codeToUse = existingRep[0].code;
+            } else {
+              codeToUse = generateUniqueCode();
             }
-          } else {
-            codeToUse = generateUniqueCode();
+          }
+
+          // منع تكرار الزيارة في نفس اليوم لنفس الكود
+          const { data: sameDayCheck } = await db
+            .from("bookings")
+            .select("id")
+            .eq("code", codeToUse)
+            .eq("Date", dateVal)
+            .limit(1);
+
+          if (sameDayCheck && sameDayCheck.length > 0) {
+            showToast(
+              "⚠️ عذراً، لديك بالفعل زيارة مسجلة بهذا الكود في نفس هذا التاريخ!",
+            );
+            submitBtn.disabled = false;
+            submitBtn.textContent = "تأكيد وإرسال طلب الزيارة ✨";
+            return;
           }
 
           const { error: insertErr } = await db.from("bookings").insert([
@@ -1216,6 +1448,7 @@
               Phone: phoneVal,
               Company: companyVal,
               Product: productVal,
+              category: categoryVal,
               active_molecule: moleculeVal,
               dosage: dosageVal,
               price: priceVal,
@@ -1245,11 +1478,14 @@
       // ✨ زر نسخ الكود مع إظهار رسالة تأكيد "تم النسخ"
       function copyCodeFromModal() {
         if (!activeGeneratedCode) return;
-        navigator.clipboard.writeText(activeGeneratedCode).then(() => {
-          showToast("📋 تم نسخ الكود بنجاح!");
-        }).catch(() => {
-          showToast("❌ تعذر نسخ الكود");
-        });
+        navigator.clipboard
+          .writeText(activeGeneratedCode)
+          .then(() => {
+            showToast("📋 تم نسخ الكود بنجاح!");
+          })
+          .catch(() => {
+            showToast("❌ تعذر نسخ الكود");
+          });
       }
 
       function closeSuccessModal() {
@@ -1284,6 +1520,8 @@
       }
 
       async function initCalendar() {
+        populateCategoryOptions(document.getElementById("category"));
+
         try {
           const { data: settingsData } = await db
             .from("bookings")
